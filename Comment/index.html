@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comment Box (max 200 wors)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <main class="card" role="main" aria-labelledby="title">
+    <h1 id="title">Andika comment yako (max 200 words)</h1>
+    <p class="help">Tafadhali andika maoni yako hapa chini. Mfumo utaonyesha idadi ya maneno na utauia kama utazidi 200.</p>
+    <form id="commentForm" novalidate>
+        <label class="label-small" for="comment">Comment (name na email sio lazima hapa - comment tu)</label>
+<textarea id="comment" name="comment" placeholder="Andika maneno yako hapa..." arial-describedby="wordHelp"></textarea>
+<div class="meta">
+<div id="wordHelp" class="counter">Maneno: <span id="wordHelp">0</span> /200</div>
+<div>
+    <button id="submitBtn" class="submit" type="submit" disabled>Submit</button>
+</div>
+</div>
+<div id="error" class="error" role="alert" arial-live="polite" style="display:none"></div>
+    </form>
+<div id="submittedArea" arial-live="polite"></div>
+ </main>
+ <script>
+
+// Elements
+const textarea = document.getElementById("comment");
+const wordCountDisplay = document.getElementById("wordCount");
+const submitBtn = document.getElementById("submitBtn");
+const errorDiv = document.getElementById("error");
+const form = document.getElementById("commentForm");
+const submittedArea = document.getElementById("submittedArea");
+
+// Helper: escape HTML to avoid injection when showing the comment
+function escapeHtml(str) {
+  return str
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+// Count words robustly: split on whitespace and ignore empty parts
+function countWords(text) {
+  // trim to remove leading/trailing spaces, then split on any whitespace
+  const trimmed = text.trim();
+  if (trimmed === "") return 0;
+  // split on whitespace (space, newline, tab, etc.)
+  const parts = trimmed.split(/\s+/);
+  return parts.filter(Boolean).length;
+}
+
+// Update UI based on textarea value
+function updateState() {
+  const value = textarea.value;
+  const words = countWords(value);
+  wordCountDisplay.textContent = words;
+
+  if (words === 0) {
+    submitBtn.disabled = true;
+    errorDiv.style.display = "none";
+    errorDiv.textContent = "";
+  } else if (words > 200) {
+    submitBtn.disabled = true;
+    errorDiv.style.display = "block";
+    errorDiv.textContent = `Umezidi maneno 200 — umeandika ${words} maneno. Tafadhali punguza.`;
+  } else {
+    submitBtn.disabled = false;
+    errorDiv.style.display = "none";
+    errorDiv.textContent = "";
+  }
+}
+
+// Run update on input (typing), paste, and on page load
+textarea.addEventListener("input", updateState);
+textarea.addEventListener("paste", () => {
+  // small timeout to let pasted content appear in the textarea, then update
+  setTimeout(updateState, 10);
+});
+
+// Prevent form submission if invalid and show comment when valid
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const raw = textarea.value.trim();
+  const words = countWords(raw);
+
+  if (words === 0) {
+    errorDiv.style.display = "block";
+    errorDiv.textContent = "Tafadhali andika comment kabla ya kusubmit.";
+    return;
+  }
+  if (words > 200) {
+    errorDiv.style.display = "block";
+    errorDiv.textContent = `Umezidi maneno 200 — umeandika ${words} maneno.`;
+    return;
+  }
+
+  // sanitize and show the comment
+  const safe = escapeHtml(raw).replace(/\n/g, "<br>");
+  const time = new Date().toLocaleString(); // shows local date/time
+  submittedArea.innerHTML = `
+    <div class="submitted-comment">
+      <div><strong>Comment yako ( ${time} ):</strong></div>
+      <div style="margin-top:6px">${safe}</div>
+    </div>
+  `;
+
+  // reset form
+  textarea.value = "";
+  updateState();
+  submitBtn.disabled = true;
+
+  // move focus back to textarea for another comment
+  textarea.focus();
+});
+
+// initialize on load
+document.addEventListener("DOMContentLoaded", () => {
+  updateState();
+});
+</script>   
+</body>
+</html>
